@@ -81,11 +81,11 @@ public class TaskService {
         return taskRepository.save(task);
     }
 
-    public Task removeTaskFromProject(Long taskId)
+    /*public Task removeTaskFromProject(Long taskId)
     {
         return taskRepository.findById(taskId).map(task -> {
             task.setProject(null);
             return taskRepository.save(task);
         }).orElseThrow(() -> new RuntimeException("Task nicht gefunden mit der ID: " + taskId));
-    }
+    } */
 }

@@ -125,7 +125,7 @@ public class UserServiceTest {
         UserCreateDto dummyUserDto = new UserCreateDto(
                 "Cedric", "Abissa", "c.abissa@gmail.com", "Test1234");
 
-        when(userRepository.existsByMail(dummyUserDto.email())).thenReturn(true);
+        when(userRepository.existsByEmail(dummyUserDto.email())).thenReturn(true);
 
         RuntimeException exception = assertThrows(RuntimeException.class, () -> {
             userService.createUser(dummyUserDto);

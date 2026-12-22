@@ -3,6 +3,8 @@ package org.taskhub.users;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.annotation.Nonnull;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 import org.taskhub.entities.BaseEntity;
 import org.taskhub.roles.Role;
@@ -23,13 +25,14 @@ public class User extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
-    @Nonnull
+    @NotBlank
     private String firstName;
 
-    @Nonnull
+    @NotBlank
     private String lastName;
 
-    @Nonnull
+    @NotBlank
+    @Email
     @Column(unique = true)
     private String email;
 

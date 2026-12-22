@@ -28,7 +28,7 @@ public class UserService {
     }
 
     public User createUser(UserCreateDto dto) {
-        if (userRepository.existsByMail(dto.email())) {
+        if (userRepository.existsByEmail(dto.email())) {
             throw new RuntimeException("E-Mail ist bereits vergeben!");
         }
 
@@ -67,8 +67,8 @@ public class UserService {
     public User removeRoleFromUser(Long userId, Long roleId)
     {
         return userRepository.findById(userId).map(user  -> {
-            Role rolle = roleRepository.findById(roleId).orElseThrow(() -> new RuntimeException("Rolle nicht gefunden mit der ID: " + roleId));
-            user.removeRole(rolle);
+            //Alle Rollen des Nutzers werden gelistet und die Rolle dessen ID im Parameter gleicht, wird entfernt
+            user.getRoles().removeIf(r -> r.getId().equals(roleId));
             return userRepository.save(user);
         }).orElseThrow(() -> new RuntimeException("User nicht gefunden mit der ID: " + userId));
     }

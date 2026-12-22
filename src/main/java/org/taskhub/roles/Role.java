@@ -2,6 +2,7 @@ package org.taskhub.roles;
 
 import jakarta.annotation.Nonnull;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 import org.taskhub.entities.BaseEntity;
 
@@ -21,6 +22,6 @@ public class Role {
 
     @EqualsAndHashCode.Include //Nur Namen vergleichen
     @Column(unique = true) //Keine Rollen mit identischen Namen
-    @Nonnull
+    @NotBlank
     private String name;
 }

@@ -337,7 +337,7 @@ public class TaskServiceTest {
     // Tests für removeTaskFromProject()
     // =============================
 
-    @Test
+   /* @Test
     void removeTaskFromProject_RemovesProject()
     {
         Project dummyProject  = new Project();
@@ -355,5 +355,5 @@ public class TaskServiceTest {
         Task result = taskService.removeTaskFromProject(1L);
 
         assertNull(result.getProject());
-    }
+    } */
 }

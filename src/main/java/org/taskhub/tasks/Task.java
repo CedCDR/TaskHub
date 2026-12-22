@@ -1,7 +1,7 @@
 package org.taskhub.tasks;
 
-import jakarta.annotation.Nonnull;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import org.taskhub.entities.BaseEntity;
 import org.taskhub.projects.Project;
@@ -20,7 +20,7 @@ public class Task extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
-    @Nonnull
+    @NotNull
     private String name;
 
     private String description;
@@ -29,6 +29,7 @@ public class Task extends BaseEntity {
 
     //Durch @Enumerated(EnumType.STRING) wird das Enum als String in der Datenbank gespeichert, nicht als Int
     @Enumerated(EnumType.STRING)
+    @NotNull
     private TaskProgress progress = TaskProgress.UNASSIGNED;
 
     @ManyToOne

@@ -2,6 +2,8 @@ package org.taskhub.projects;
 
 import jakarta.annotation.Nonnull;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import org.taskhub.entities.BaseEntity;
 import org.taskhub.tasks.Task;
@@ -23,10 +25,10 @@ public class Project extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
-    @Nonnull
+    @NotBlank
     private String name;
 
-    @Nonnull
+    @NotNull
     private Long  projectNumber;
 
     @ManyToOne
