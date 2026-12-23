@@ -3,6 +3,8 @@ package org.taskhub.users;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.taskhub.exception.ConflictException;
+import org.taskhub.exception.ResourceNotFoundException;
 import org.taskhub.roles.Role;
 import org.taskhub.roles.RoleRepository;
 import org.taskhub.users.dto.UserCreateDto;
@@ -20,7 +22,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
     public User getUserById(Long id){
-        return userRepository.findById(id).orElseThrow(() -> new RuntimeException( "User nicht gefunden mit der ID: " + id));
+        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException( "User nicht gefunden mit der ID: " + id));
     }
 
     public List<User> getAllUsers() {
@@ -29,7 +31,7 @@ public class UserService {
 
     public User createUser(UserCreateDto dto) {
         if (userRepository.existsByEmail(dto.email())) {
-            throw new RuntimeException("E-Mail ist bereits vergeben!");
+            throw new ConflictException("E-Mail ist bereits vergeben!");
         }
 
         User createdUser = new User();
@@ -47,7 +49,7 @@ public class UserService {
     public void deleteUser(Long id)
     {
         if (!userRepository.existsById(id)) {
-            throw new RuntimeException("User nicht gefunden  mit ID: " + id);
+            throw new ResourceNotFoundException("User nicht gefunden  mit ID: " + id);
         }
         userRepository.deleteById(id);
     }
@@ -55,10 +57,10 @@ public class UserService {
     public User assignRoleToUser(Long userId, Long roleId)
     {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User nicht gefunden mit der ID: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("User nicht gefunden mit der ID: " + userId));
 
         Role rolle = roleRepository.findById(roleId)
-                .orElseThrow(() -> new RuntimeException("Rolle nicht gefunden mit der ID: " + roleId));
+                .orElseThrow(() -> new ResourceNotFoundException("Rolle nicht gefunden mit der ID: " + roleId));
 
         user.addRole(rolle);
         return userRepository.save(user);
@@ -70,6 +72,6 @@ public class UserService {
             //Alle Rollen des Nutzers werden gelistet und die Rolle dessen ID im Parameter gleicht, wird entfernt
             user.getRoles().removeIf(r -> r.getId().equals(roleId));
             return userRepository.save(user);
-        }).orElseThrow(() -> new RuntimeException("User nicht gefunden mit der ID: " + userId));
+        }).orElseThrow(() -> new ResourceNotFoundException("User nicht gefunden mit der ID: " + userId));
     }
 }

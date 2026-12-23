@@ -2,6 +2,7 @@ package org.taskhub.tasks;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.taskhub.exception.ResourceNotFoundException;
 import org.taskhub.projects.Project;
 import org.taskhub.projects.ProjectRepository;
 import org.taskhub.users.User;
@@ -17,7 +18,7 @@ public class TaskService {
     private final UserRepository userRepository;
     private final ProjectRepository projectRepository;
     
-    public Task getTaskById(Long id) {return taskRepository.findById(id).orElseThrow(() -> new RuntimeException("Task nicht gefunden mit der ID: " + id)) ;}
+    public Task getTaskById(Long id) {return taskRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit der ID: " + id)) ;}
 
     public List<Task> getAllTasks() {return taskRepository.findAll();}
 
@@ -26,7 +27,7 @@ public class TaskService {
     public Task updateTaskProgress(Long taskId, TaskProgress newProgress)
     {
         Task task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new RuntimeException("Task nicht gefunden mit ID: " + taskId));
+                .orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit ID: " + taskId));
 
         task.setProgress(newProgress);
         return taskRepository.save(task);
@@ -35,7 +36,7 @@ public class TaskService {
     public void deleteTask(Long id)
     {
         if (!taskRepository.existsById(id)) {
-            throw new RuntimeException("Task nicht gefunden mit ID: " + id);
+            throw new ResourceNotFoundException("Task nicht gefunden mit ID: " + id);
         }
         taskRepository.deleteById(id);
     }
@@ -44,10 +45,10 @@ public class TaskService {
     {
 
         User responsibleUser = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User nicht gefunden mit der ID: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("User nicht gefunden mit der ID: " + userId));
 
         Task task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new RuntimeException("Task nicht gefunden mit der ID: " + taskId));
+                .orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit der ID: " + taskId));
 
         task.setResponsibleUser(responsibleUser);
         if (task.getProgress() == TaskProgress.UNASSIGNED)
@@ -66,16 +67,16 @@ public class TaskService {
                 task.setProgress(TaskProgress.UNASSIGNED);
             }
             return taskRepository.save(task);
-        }).orElseThrow(() -> new RuntimeException("Task nicht  gefunden mit der ID: " + taskId));
+        }).orElseThrow(() -> new ResourceNotFoundException("Task nicht  gefunden mit der ID: " + taskId));
     }
 
     public Task addTaskToProject(Long taskId, Long projectId)
     {
         Project project = projectRepository.findById(projectId)
-                .orElseThrow(() -> new RuntimeException("Projekt nicht gefunden mit der ID: " + projectId));
+                .orElseThrow(() -> new ResourceNotFoundException("Projekt nicht gefunden mit der ID: " + projectId));
 
         Task task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new RuntimeException("Task nicht gefunden mit der ID: " + taskId));
+                .orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit der ID: " + taskId));
 
         task.setProject(project);
         return taskRepository.save(task);
@@ -86,6 +87,6 @@ public class TaskService {
         return taskRepository.findById(taskId).map(task -> {
             task.setProject(null);
             return taskRepository.save(task);
-        }).orElseThrow(() -> new RuntimeException("Task nicht gefunden mit der ID: " + taskId));
+        }).orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit der ID: " + taskId));
     } */
 }

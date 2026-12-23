@@ -2,6 +2,7 @@ package org.taskhub.projects;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.taskhub.exception.ResourceNotFoundException;
 import org.taskhub.users.User;
 import org.taskhub.users.UserRepository;
 
@@ -14,7 +15,7 @@ public class ProjectService {
     private final UserRepository userRepository;
 
     public Project getProjectById(Long projectId) {
-        return projectRepository.findById(projectId).orElseThrow(() -> new RuntimeException
+        return projectRepository.findById(projectId).orElseThrow(() -> new ResourceNotFoundException
                 ("Projekt nicht gefunden mit der ID: " + projectId));
         }
 
@@ -32,14 +33,14 @@ public class ProjectService {
         {
             if (!projectRepository.existsById(projectId))
             {
-                throw new RuntimeException("Projekt nicht gefunden mit der ID: " + projectId);
+                throw new ResourceNotFoundException("Projekt nicht gefunden mit der ID: " + projectId);
             }
             projectRepository.deleteById(projectId);
         }
 
     public Project updateProjectProgress(Long projectId, ProjectProgress newProgress) {
         Project project = projectRepository.findById(projectId)
-                .orElseThrow(() -> new RuntimeException("Projekt nicht gefunden mit der ID: " + projectId));
+                .orElseThrow(() -> new ResourceNotFoundException("Projekt nicht gefunden mit der ID: " + projectId));
 
         project.setProgress(newProgress);
         if (project.getProgress() == ProjectProgress.ACTIVE)
@@ -54,10 +55,10 @@ public class ProjectService {
         public Project assignLeadToProject(Long projectId, Long userId)
         {
             Project project = projectRepository.findById(projectId)
-                    .orElseThrow(() -> new RuntimeException("Projekt nicht gefunden mit ID: " + projectId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Projekt nicht gefunden mit ID: " + projectId));
 
             User projectLead = userRepository.findById(userId)
-                    .orElseThrow(() -> new RuntimeException("User nicht gefunden mit ID: " + userId));
+                    .orElseThrow(() -> new ResourceNotFoundException("User nicht gefunden mit ID: " + userId));
 
             project.setProjectLead(projectLead);
             return projectRepository.save(project);
@@ -68,7 +69,7 @@ public class ProjectService {
             return projectRepository.findById(projectId).map(project -> {
                 project.setProjectLead(null);
                 return projectRepository.save(project);
-            }).orElseThrow(() -> new RuntimeException("Projekt nicht gefunden mit der ID: " + projectId));
+            }).orElseThrow(() -> new ResourceNotFoundException("Projekt nicht gefunden mit der ID: " + projectId));
         }
 }
 

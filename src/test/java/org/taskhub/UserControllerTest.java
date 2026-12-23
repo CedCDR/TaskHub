@@ -11,6 +11,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
 import org.taskhub.config.SecurityConfig;
+import org.taskhub.exception.ConflictException;
+import org.taskhub.exception.ResourceNotFoundException;
 import org.taskhub.roles.Role;
 import org.taskhub.users.User;
 import org.taskhub.users.UserController;
@@ -67,7 +69,7 @@ public class UserControllerTest {
     @Test
     void getUserById_Returns404_WhenUserDoesntExist() throws Exception
     {
-        when(userService.getUserById(99L)).thenThrow(new RuntimeException("User nicht gefunden mit der ID: 99"));
+        when(userService.getUserById(99L)).thenThrow(new ResourceNotFoundException("User nicht gefunden mit der ID: 99"));
 
         mockMvc.perform(get("/api/v1/users/99"))
                 .andExpect(status().isNotFound()) // Wir erwarten den 404 Status!
@@ -156,6 +158,26 @@ public class UserControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void createUser_Returns409Conflict_WhenEmailAlreadyExists() throws Exception
+    {
+        String exceptionMessage = "Diese E-Mail ist bereits registriert.";
+
+        when(userService.createUser(any(UserCreateDto.class))).thenThrow(new ConflictException(exceptionMessage));
+
+        UserCreateDto requestDto  = new UserCreateDto(
+                "Cedric", "Abissa",
+                "c.abissa@gmail.com", "Test1234");
+
+        mockMvc.perform(post("/api/v1/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestDto)))
+                // Erwarte 409 Conflict
+                .andExpect(status().isConflict())
+                // Erwarte Fehlermeldung "Diese E-Mail ist bereits registriert."
+                .andExpect(content().string(exceptionMessage));
+    }
+
     // =============================
     // Tests für deleteUser()
     // =============================
@@ -172,7 +194,7 @@ public class UserControllerTest {
     @Test
     void deleteUser_Returns404NotFound_WhenUserDoesNotExist() throws Exception
     {
-        doThrow(new RuntimeException("User nicht gefunden mit ID: 99"))
+        doThrow(new ResourceNotFoundException("User nicht gefunden mit ID: 99"))
                 .when(userService).deleteUser(99L);
 
 
@@ -212,7 +234,7 @@ public class UserControllerTest {
     {
 
         when(userService.assignRoleToUser(99L, 2L))
-                .thenThrow(new RuntimeException("User nicht gefunden mit der ID: 99"));
+                .thenThrow(new ResourceNotFoundException("User nicht gefunden mit der ID: 99"));
 
         mockMvc.perform(put("/api/v1/users/99/roles/2"))
                 .andExpect(status().isNotFound()) // Unser GlobalExceptionHandler greift ein!
@@ -245,7 +267,7 @@ public class UserControllerTest {
     void removeRoleFromUser_Returns404_WhenUserNotFound() throws Exception {
 
         when(userService.removeRoleFromUser(99L, 2L))
-                .thenThrow(new RuntimeException("User nicht gefunden mit der ID: 99"));
+                .thenThrow(new ResourceNotFoundException("User nicht gefunden mit der ID: 99"));
 
         mockMvc.perform(delete("/api/v1/users/99/roles/2"))
                 .andExpect(status().isNotFound()) // Unser GlobalExceptionHandler greift ein!
