@@ -2,7 +2,9 @@ package org.taskhub.tasks.dto;
 
 
 import jakarta.validation.constraints.NotBlank;
-
+import org.taskhub.tasks.Task;
+import org.taskhub.users.User;
+import org.taskhub.users.dto.UserSummaryDto;
 
 import java.util.Date;
 
@@ -12,8 +14,10 @@ public record TaskCreateDto(
 
         String description,
 
-        Date dueDate
+        Date dueDate,
 
+        Long projectId,
 
-) {
-}
+        Long responsibleUserId
+)
+{}

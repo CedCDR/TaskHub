@@ -8,6 +8,8 @@ import org.taskhub.users.dto.UserSummaryDto;
 import java.util.Date;
 
 public record TaskSummaryDto(
+        Long id,
+
         String name,
 
         TaskProgress progress,
@@ -34,6 +36,7 @@ public record TaskSummaryDto(
         }
 
         return new TaskSummaryDto(
+                task.getId(),
                 task.getName(),
                 task.getProgress(),
                 task.getDueDate(),

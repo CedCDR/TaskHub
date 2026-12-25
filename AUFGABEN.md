@@ -123,15 +123,49 @@ durch `ResourceNotFoundException`. Die Tests in den alten Service-Tests mit
 
 ### A04 – `TaskService.createTask` mit DTO
 
-Dein `TaskCreateDto` (name, description, dueDate) ist schon angelegt. Jetzt soll der Service es benutzen.
+Ein Task kann beim Anlegen direkt einem Projekt und einem verantwortlichen Nutzer zugeordnet werden.
+Beides ist optional.
+
+**DTO:** `TaskCreateDto` bekommt zwei weitere Felder, genau in dieser Reihenfolge (die Tests rufen den
+Konstruktor so auf):
+
+| Feld | Typ | Pflicht |
+|---|---|---|
+| `name` | `String` | ja (`@NotBlank`) |
+| `description` | `String` | nein |
+| `dueDate` | `Date` | nein |
+| `projectId` | `Long` | nein |
+| `responsibleUserId` | `Long` | nein |
+
+Nur **IDs**, keine Entities. Ein Request-DTO enthält nie `User` oder `Project`.
 
 **Was du änderst:**
 
 `TaskService.createTask(TaskCreateDto dto)` ersetzt `createTask(Task)`:
 - Erzeugt eine **neue** `Task`-Entität und übernimmt `name`, `description`, `dueDate` aus dem DTO.
-- `progress` ist `UNASSIGNED`. Es gibt keinen `responsibleUser` und kein `project`.
+Unterscheide zwei Fälle:
+- **ID ist `null`** (Client hat nichts angegeben): völlig in Ordnung, Feld einfach überspringen.
+- **ID ist angegeben, aber in der DB gibt es keinen Datensatz dazu**: `ResourceNotFoundException`.
+
+| `projectId` | `responsibleUserId` | Ergebnis |
+|---|---|---|
+| `null` | `null` | Task ohne Projekt und Nutzer, `UNASSIGNED`. User-/Projekt-Repository werden gar nicht gefragt. |
+| existiert | `null` | Projekt gesetzt, Status bleibt `UNASSIGNED` |
+| `null` | existiert | Nutzer gesetzt, Status `ASSIGNED` (dieselbe Regel wie in `assignUserToTask`) |
+| existiert | existiert | beides gesetzt, `ASSIGNED` |
+| existiert nicht | egal | `ResourceNotFoundException`, **nichts gespeichert** |
+| egal | existiert nicht | `ResourceNotFoundException`, **nichts gespeichert** |
+
+„Nichts gespeichert“ heißt: erst alles laden, ganz am Ende einmal `save()`.
 - Speichert über das Repository und gibt **das Ergebnis von `save()`** zurück (nur das hat die ID aus
   der DB).
+
+**Tipp:** Das Laden mit `orElseThrow` steht schon in `assignUserToTask` und `assignTaskToProject`.
+Lager es in private Methoden aus (z. B. `findUserOrThrow(Long id)`), statt es ein drittes Mal zu
+schreiben.
+
+**Noch nicht:** Ob der Nutzer, der den Task anlegt, Mitglied des Projekts ist, prüfen wir erst, wenn es
+einen Login gibt (Phase 4). Der anlegende Nutzer kommt dann aus dem Login, nie aus dem DTO.
 
 **Alte Tests anpassen:** `TaskServiceTest.createTask_CreatesAndReturnsUnassignedTask` löschen, er
 ruft die alte Signatur auf. Der neue Test deckt das ab.
@@ -307,6 +341,9 @@ Sag Bescheid, wenn du hier ankommst. Dann schreibe ich die Tests für die Aufgab
 
 - **Login / Security:** Aktuell ist alles `permitAll()`. Optionen: HTTP Basic mit User aus der DB
   (`UserDetailsService`), danach JWT. Rollen (`ADMIN`, …) für Zugriffsregeln nutzen.
+- **Berechtigung beim Task-Anlegen** (nach Login): Wer einen Task mit `projectId` anlegt, muss Mitglied
+  des Projekts sein, sonst **403**. Den Nutzer liefert `@AuthenticationPrincipal`, nicht das DTO.
+  Optional zusätzlich: Ein `responsibleUserId` muss ebenfalls Mitglied des Projekts sein.
 - **`Date` → `LocalDate`** für `dueDate`: `java.util.Date` ist veraltet und macht im JSON Ärger.
 - **Kommentare an Tasks** (steht im UML): Entität `Comment`, Endpunkte unter `/api/v1/tasks/{id}/comments`.
 - **Tasks eines Users:** `GET /api/v1/users/{id}/tasks`.

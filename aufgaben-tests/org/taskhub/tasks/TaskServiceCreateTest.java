@@ -6,11 +6,15 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.taskhub.exception.ResourceNotFoundException;
+import org.taskhub.projects.Project;
 import org.taskhub.projects.ProjectRepository;
 import org.taskhub.tasks.dto.TaskCreateDto;
+import org.taskhub.users.User;
 import org.taskhub.users.UserRepository;
 
 import java.util.Date;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,6 +25,9 @@ import static org.mockito.Mockito.*;
  *
  * TaskService.createTask(TaskCreateDto dto) baut aus dem DTO eine neue Task-Entität
  * und speichert sie.
+ *
+ * TaskCreateDto(name, description, dueDate, projectId, responsibleUserId)
+ * projectId und responsibleUserId sind optional (dürfen null sein).
  */
 @ExtendWith(MockitoExtension.class)
 class TaskServiceCreateTest {
@@ -31,10 +38,12 @@ class TaskServiceCreateTest {
 
     @InjectMocks private TaskService taskService;
 
+    // ---------- Ohne Projekt und Nutzer ----------
+
     @Test
     void createTask_MapsAllFieldsFromDto() {
         Date due = new Date(1_800_000_000_000L);
-        TaskCreateDto dto = new TaskCreateDto("Aufgabe1", "Beschreibung", due);
+        TaskCreateDto dto = new TaskCreateDto("Aufgabe1", "Beschreibung", due, null, null);
         when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
 
         taskService.createTask(dto);
@@ -51,7 +60,7 @@ class TaskServiceCreateTest {
 
     @Test
     void createTask_NewTaskIsUnassigned_WithoutUserAndProject() {
-        TaskCreateDto dto = new TaskCreateDto("Aufgabe1", null, null);
+        TaskCreateDto dto = new TaskCreateDto("Aufgabe1", null, null, null, null);
         when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Task result = taskService.createTask(dto);
@@ -59,6 +68,8 @@ class TaskServiceCreateTest {
         assertEquals(TaskProgress.UNASSIGNED, result.getProgress());
         assertNull(result.getResponsibleUser());
         assertNull(result.getProject());
+        // Ohne IDs gibt es nichts nachzuschlagen
+        verifyNoInteractions(userRepository, projectRepository);
     }
 
     @Test
@@ -69,8 +80,81 @@ class TaskServiceCreateTest {
         savedByDb.setName("Aufgabe1");
         when(taskRepository.save(any(Task.class))).thenReturn(savedByDb);
 
-        Task result = taskService.createTask(new TaskCreateDto("Aufgabe1", null, null));
+        Task result = taskService.createTask(new TaskCreateDto("Aufgabe1", null, null, null, null));
 
         assertEquals(42L, result.getId());
+    }
+
+    // ---------- Mit Projekt ----------
+
+    @Test
+    void createTask_WithProjectId_SetsProject() {
+        Project project = new Project();
+        project.setId(3L);
+        when(projectRepository.findById(3L)).thenReturn(Optional.of(project));
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Task result = taskService.createTask(new TaskCreateDto("Aufgabe1", null, null, 3L, null));
+
+        assertSame(project, result.getProject());
+        // Ein Projekt allein macht den Task nicht "zugewiesen"
+        assertEquals(TaskProgress.UNASSIGNED, result.getProgress());
+        assertNull(result.getResponsibleUser());
+    }
+
+    @Test
+    void createTask_UnknownProjectId_ThrowsNotFound_AndSavesNothing() {
+        when(projectRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> taskService.createTask(new TaskCreateDto("Aufgabe1", null, null, 99L, null)));
+
+        verify(taskRepository, never()).save(any());
+    }
+
+    // ---------- Mit verantwortlichem Nutzer ----------
+
+    @Test
+    void createTask_WithResponsibleUserId_SetsUserAndStatusAssigned() {
+        User user = new User();
+        user.setId(5L);
+        when(userRepository.findById(5L)).thenReturn(Optional.of(user));
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Task result = taskService.createTask(new TaskCreateDto("Aufgabe1", null, null, null, 5L));
+
+        assertSame(user, result.getResponsibleUser());
+        assertEquals(TaskProgress.ASSIGNED, result.getProgress());
+        assertNull(result.getProject());
+    }
+
+    @Test
+    void createTask_UnknownResponsibleUserId_ThrowsNotFound_AndSavesNothing() {
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> taskService.createTask(new TaskCreateDto("Aufgabe1", null, null, null, 99L)));
+
+        verify(taskRepository, never()).save(any());
+    }
+
+    // ---------- Beides ----------
+
+    @Test
+    void createTask_WithProjectAndUser_SetsBoth() {
+        Project project = new Project();
+        project.setId(3L);
+        User user = new User();
+        user.setId(5L);
+        when(projectRepository.findById(3L)).thenReturn(Optional.of(project));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(user));
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Task result = taskService.createTask(new TaskCreateDto("Aufgabe1", "Beschreibung", null, 3L, 5L));
+
+        assertSame(project, result.getProject());
+        assertSame(user, result.getResponsibleUser());
+        assertEquals(TaskProgress.ASSIGNED, result.getProgress());
+        verify(taskRepository, times(1)).save(any(Task.class));
     }
 }

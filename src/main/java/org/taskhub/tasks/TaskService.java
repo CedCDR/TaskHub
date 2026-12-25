@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.taskhub.exception.ResourceNotFoundException;
 import org.taskhub.projects.Project;
 import org.taskhub.projects.ProjectRepository;
+import org.taskhub.tasks.dto.TaskCreateDto;
 import org.taskhub.users.User;
 import org.taskhub.users.UserRepository;
 
@@ -22,12 +23,31 @@ public class TaskService {
 
     public List<Task> getAllTasks() {return taskRepository.findAll();}
 
-    public Task createTask(Task createdTask) {return taskRepository.save(createdTask);}
+    public Task createTask(TaskCreateDto dto)
+    {
+        Task createdTask = new Task();
+
+        createdTask.setName(dto.name());
+        createdTask.setDescription(dto.description());
+        createdTask.setDueDate(dto.dueDate());
+
+        if (dto.projectId() != null)
+        {
+            createdTask.setProject(findProjectOrThrow(dto.projectId()));
+        }
+
+        if (dto.responsibleUserId() != null)
+        {
+            createdTask.setResponsibleUser(findUserByIdOrThrow(dto.responsibleUserId()));
+            createdTask.setProgress(TaskProgress.ASSIGNED);
+        }
+
+        return taskRepository.save(createdTask);
+    }
 
     public Task updateTaskProgress(Long taskId, TaskProgress newProgress)
     {
-        Task task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit ID: " + taskId));
+        Task task = findTaskByIdOrThrow(taskId);
 
         task.setProgress(newProgress);
         return taskRepository.save(task);
@@ -44,11 +64,9 @@ public class TaskService {
     public Task assignUserToTask(Long taskId, Long userId)
     {
 
-        User responsibleUser = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User nicht gefunden mit der ID: " + userId));
+        User responsibleUser = findUserByIdOrThrow(userId);
 
-        Task task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit der ID: " + taskId));
+        Task task = findTaskByIdOrThrow(taskId);
 
         task.setResponsibleUser(responsibleUser);
         if (task.getProgress() == TaskProgress.UNASSIGNED)
@@ -67,19 +85,35 @@ public class TaskService {
                 task.setProgress(TaskProgress.UNASSIGNED);
             }
             return taskRepository.save(task);
-        }).orElseThrow(() -> new ResourceNotFoundException("Task nicht  gefunden mit der ID: " + taskId));
+        }).orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit der ID: " + taskId));
     }
 
     public Task addTaskToProject(Long taskId, Long projectId)
     {
-        Project project = projectRepository.findById(projectId)
-                .orElseThrow(() -> new ResourceNotFoundException("Projekt nicht gefunden mit der ID: " + projectId));
+        Project project = findProjectOrThrow(projectId);
 
-        Task task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit der ID: " + taskId));
+        Task task = findTaskByIdOrThrow(taskId);
 
         task.setProject(project);
         return taskRepository.save(task);
+    }
+
+    private Project findProjectOrThrow(Long projectId)
+    {
+        return projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Projekt nicht gefunden mit der ID: " + projectId));
+    }
+
+    private Task findTaskByIdOrThrow(Long taskId)
+    {
+        return taskRepository.findById(taskId)
+                .orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit der ID: " + taskId));
+    }
+
+    private User findUserByIdOrThrow(Long userId)
+    {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User nicht gefunden mit der ID: " + userId));
     }
 
     /*public Task removeTaskFromProject(Long taskId)

@@ -2,18 +2,22 @@ package tasks;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.taskhub.exception.ResourceNotFoundException;
 import org.taskhub.projects.Project;
 import org.taskhub.projects.ProjectRepository;
 import org.taskhub.tasks.Task;
 import org.taskhub.tasks.TaskProgress;
 import org.taskhub.tasks.TaskRepository;
 import org.taskhub.tasks.TaskService;
+import org.taskhub.tasks.dto.TaskCreateDto;
 import org.taskhub.users.User;
 import org.taskhub.users.UserRepository;
 
+import java.util.Date;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -71,25 +75,27 @@ public class TaskServiceTest {
     @Test
     void createTask_CreatesAndReturnsUnassignedTask()
     {
-        Task dummyTask = new Task();
-        dummyTask.setId(1L);
-        dummyTask.setName("Aufgabe1");
+        Date due = new Date(1_800_000_000_000L);
+        TaskCreateDto dto = new TaskCreateDto("Aufgabe1", "Beschreibung", due, null, null);
+        when(taskRepository.save(any(Task.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        when(taskRepository.save(dummyTask)).thenReturn(dummyTask);
+        taskService.createTask(dto);
 
-        Task result = taskService.createTask(dummyTask);
+        // Wir "fangen" das Objekt ab, das an save() übergeben wurde
+        ArgumentCaptor<Task> captor = ArgumentCaptor.forClass(Task.class);
+        verify(taskRepository, times(1)).save(captor.capture());
+        Task saved = captor.getValue();
 
-        verify(taskRepository, times(1)).save(dummyTask);
-        assertNotNull(result);
-        assertEquals(TaskProgress.UNASSIGNED, result.getProgress());
-        assertEquals("Aufgabe1", result.getName());
+        assertEquals("Aufgabe1", saved.getName());
+        assertEquals("Beschreibung", saved.getDescription());
+        assertEquals(due, saved.getDueDate());
     }
 
     // =============================
     // Tests für updateTaskProgress()
     // =============================
 
-    @Test
+   @Test
     void updateTaskProgress_updatesProgress()
     {
         Task dummyTask = new Task();
@@ -165,7 +171,7 @@ public class TaskServiceTest {
         when(taskRepository.findById(99L)).thenReturn(Optional.empty());
         when(userRepository.findById(1L)).thenReturn(Optional.of(dummyUser));
 
-        RuntimeException exception =  assertThrows(RuntimeException.class, () -> {
+        RuntimeException exception =  assertThrows(ResourceNotFoundException.class, () -> {
             taskService.assignUserToTask(99L, 1L);
         });
 
