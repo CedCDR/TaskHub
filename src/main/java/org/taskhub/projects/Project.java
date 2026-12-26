@@ -48,4 +48,7 @@ public class Project extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private ProjectProgress progress = ProjectProgress.ACTIVE;
 
+    public void addUser(User user) {this.assignedUsers.add(user);}
+
+    public void removeUser(User user) {this.assignedUsers.remove(user);}
 }
