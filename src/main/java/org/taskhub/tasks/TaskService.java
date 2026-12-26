@@ -98,6 +98,14 @@ public class TaskService {
         return taskRepository.save(task);
     }
 
+    public Task removeTaskFromProject(Long taskId)
+    {
+        return taskRepository.findById(taskId).map(task -> {
+            task.setProject(null);
+            return taskRepository.save(task);
+        }).orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit der ID: " + taskId));
+    }
+
     private Project findProjectOrThrow(Long projectId)
     {
         return projectRepository.findById(projectId)
@@ -116,11 +124,5 @@ public class TaskService {
                 .orElseThrow(() -> new ResourceNotFoundException("User nicht gefunden mit der ID: " + userId));
     }
 
-    /*public Task removeTaskFromProject(Long taskId)
-    {
-        return taskRepository.findById(taskId).map(task -> {
-            task.setProject(null);
-            return taskRepository.save(task);
-        }).orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit der ID: " + taskId));
-    } */
+
 }
