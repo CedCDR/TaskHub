@@ -232,7 +232,7 @@ greifen darauf zu):
 
 | Record | Felder | Bemerkung |
 |---|---|---|
-| `ProjectCreateDto` | `String name` (nicht leer), `Long projectNumber` (nicht null) | für POST |
+| `ProjectCreateDto` | `String name` (nicht leer), `Long projectNumber` (nicht null), `Long projectLeadId` (optional), `Set<Long> assignedUserIds` (optional). Genau diese Reihenfolge. | für POST |
 | `ProjectProgressUpdateDto` | `ProjectProgress progress` (nicht null) | für PATCH |
 | `ProjectSummaryDto` | `Long id`, `String name`, `Long projectNumber`, `ProjectProgress progress`, `UserSummaryDto projectLead` | + `static fromEntity(Project)` · für Listen, **ohne** Mitarbeiter |
 | `ProjectDetailDto` | `Long id`, `String name`, `Long projectNumber`, `Boolean isActive`, `ProjectProgress progress`, `UserSummaryDto projectLead`, `List<UserSummaryDto> assignedUsers` | + `static fromEntity(Project)` |
@@ -249,9 +249,31 @@ greifen darauf zu):
 | Methode | Verhalten |
 |---|---|
 | `getAllProjects()` | Umbenennung von `getAllTasks()`. Der Name ist ein Copy-Paste-Fehler. |
-| `createProject(ProjectCreateDto dto)` | Ersetzt `createProject(Project)`. Ist die Projektnummer schon vergeben, wird `ConflictException` geworfen und **nichts** gespeichert. Sonst: neues `Project` mit name, projectNumber, `progress = ACTIVE`, `isActive = true`, speichern, zurückgeben. |
+| `createProject(ProjectCreateDto dto)` | Ersetzt `createProject(Project)`. Details siehe unten. |
+| `assignLeadToProject(Long projectId, Long userId)` | Gibt es schon. **Neu:** Die Leitung wird zusätzlich als Mitglied hinzugefügt. |
 | `addUserToProject(Long projectId, Long userId)` | Projekt und User laden (fehlt einer → `ResourceNotFoundException` mit „Projekt nicht gefunden“ bzw. „User nicht gefunden“), User hinzufügen, speichern, zurückgeben. |
 | `removeUserFromProject(Long projectId, Long userId)` | Projekt laden (fehlt → 404-Exception). Den User mit dieser ID aus `assignedUsers` entfernen. Ist er nicht drin, passiert nichts. Speichern, zurückgeben. |
+
+**`createProject` im Detail**, in dieser Reihenfolge:
+
+1. Projektnummer schon vergeben → `ConflictException`. Dann wird **kein** User geladen und nichts
+   gespeichert.
+2. Neues `Project` mit name, projectNumber, `progress = ACTIVE`, `isActive = true`.
+3. `projectLeadId` gesetzt → User mit `findById` laden (fehlt → `ResourceNotFoundException`), als Leitung
+   setzen **und** als Mitglied hinzufügen.
+4. `assignedUserIds` nicht `null` und nicht leer → alle mit **einer** Abfrage laden:
+   `userRepository.findAllById(ids)`. Achtung: `findAllById` wirft keine Exception, sondern liefert nur
+   die gefundenen User. Kommen weniger zurück, als IDs angefragt wurden, fehlt einer →
+   `ResourceNotFoundException`. Sonst alle als Mitglieder hinzufügen.
+5. Einmal `save()`, Ergebnis zurückgeben.
+
+| `projectLeadId` | `assignedUserIds` | `assignedUsers` danach |
+|---|---|---|
+| `null` | `null` oder leer | leer, `userRepository` wird nicht benutzt |
+| 5 | `null` | {5} |
+| `null` | {2, 3} | {2, 3} |
+| 2 | {2, 3} | {2, 3}, die Leitung steht nicht doppelt drin (`assignedUsers` ist ein `Set`) |
+| 5 | {2, 3} | {2, 3, 5} |
 
 **Dafür brauchst du:** eine Repository-Methode, die prüft, ob es eine Projektnummer schon gibt (Muster
 wie in A01).
@@ -296,7 +318,7 @@ bisher alle.
 |---|---|
 | `TaskRepository` | `List<Task> findByProjectId(Long projectId)` (Spring Data leitet das ab) |
 | `TaskService` | `getTasksByProject(Long projectId)`: Gibt es das Projekt nicht → `ResourceNotFoundException` (das Task-Repository wird dann gar nicht gefragt). Sonst die Tasks aus dem Repository. |
-| `TaskController` | `getAllTasks` bekommt einen **optionalen** Query-Parameter `projectId`. |
+| `TaskController` | `getAllProjects` bekommt einen **optionalen** Query-Parameter `projectId`. |
 
 **Warum über das Repository und nicht `project.getTasks()`?** Im UML hat `Project` eine Task-Liste.
 Die Beziehung ist aktuell aber nur einseitig (`Task` → `Project`). Eine Abfrage ist einfacher als eine

@@ -23,15 +23,13 @@ public class TaskController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TaskDetailDto> getTaskById (@PathVariable Long id)
-    {
+    public ResponseEntity<TaskDetailDto> getTaskById(@PathVariable Long id) {
         Task task = taskService.getTaskById(id);
         return ResponseEntity.ok(TaskDetailDto.fromEntity(task));
     }
 
     @GetMapping()
-    public ResponseEntity<List<TaskSummaryDto>> getAllTasks()
-    {
+    public ResponseEntity<List<TaskSummaryDto>> getAllTasks() {
         List<Task> tasks = taskService.getAllTasks();
 
         List<TaskSummaryDto> response = tasks.stream()
@@ -41,8 +39,7 @@ public class TaskController {
     }
 
     @PostMapping()
-    public ResponseEntity<TaskDetailDto> createTask(@Valid @RequestBody TaskCreateDto dto)
-    {
+    public ResponseEntity<TaskDetailDto> createTask(@Valid @RequestBody TaskCreateDto dto) {
         Task createdTask = taskService.createTask(dto);
 
         URI location = URI.create("/api/v1/tasks/" + createdTask.getId());
@@ -53,26 +50,23 @@ public class TaskController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTask(@PathVariable Long id)
-    {
+    public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
         taskService.deleteTask(id);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/progress")
-    public ResponseEntity<TaskDetailDto> updateTaskProgress(@PathVariable Long id, @Valid @RequestBody TaskProgressUpdateDto dto)
-    {
+    public ResponseEntity<TaskDetailDto> updateTaskProgress(@PathVariable Long id, @Valid @RequestBody TaskProgressUpdateDto dto) {
 
-            Task updatedTask = taskService.updateTaskProgress(id, dto.progress());
+        Task updatedTask = taskService.updateTaskProgress(id, dto.progress());
 
-            TaskDetailDto responseDto = TaskDetailDto.fromEntity(updatedTask);
+        TaskDetailDto responseDto = TaskDetailDto.fromEntity(updatedTask);
 
-            return ResponseEntity.ok(responseDto);
+        return ResponseEntity.ok(responseDto);
     }
 
     @PutMapping("/{taskId}/assignee/{userId}")
-    public ResponseEntity<TaskDetailDto> assignUserToTask(@PathVariable Long taskId, @PathVariable Long  userId)
-    {
+    public ResponseEntity<TaskDetailDto> assignUserToTask(@PathVariable Long taskId, @PathVariable Long userId) {
         Task assignedTask = taskService.assignUserToTask(taskId, userId);
 
         TaskDetailDto responseDto = TaskDetailDto.fromEntity(assignedTask);
@@ -81,8 +75,7 @@ public class TaskController {
     }
 
     @DeleteMapping("/{taskId}/assignee")
-    public ResponseEntity<TaskDetailDto> removeUserFromTask(@PathVariable Long taskId)
-    {
+    public ResponseEntity<TaskDetailDto> removeUserFromTask(@PathVariable Long taskId) {
         Task task = taskService.removeUserFromTask(taskId);
 
         TaskDetailDto responseDto = TaskDetailDto.fromEntity(task);
@@ -91,8 +84,7 @@ public class TaskController {
     }
 
     @PutMapping("/{taskId}/project/{projectId}")
-    public ResponseEntity<TaskDetailDto> addTaskToProject(@PathVariable Long taskId, @PathVariable Long projectId)
-    {
+    public ResponseEntity<TaskDetailDto> addTaskToProject(@PathVariable Long taskId, @PathVariable Long projectId) {
         Task addedTaks = taskService.addTaskToProject(taskId, projectId);
 
         TaskDetailDto responseDto = TaskDetailDto.fromEntity(addedTaks);
@@ -101,8 +93,7 @@ public class TaskController {
     }
 
     @DeleteMapping("/{taskId}/project")
-    public ResponseEntity<TaskDetailDto> removeTaskFromProject(@PathVariable Long taskId)
-    {
+    public ResponseEntity<TaskDetailDto> removeTaskFromProject(@PathVariable Long taskId) {
         Task task = taskService.removeTaskFromProject(taskId);
 
         TaskDetailDto responseDto = TaskDetailDto.fromEntity(task);

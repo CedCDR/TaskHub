@@ -10,7 +10,6 @@ import org.taskhub.users.User;
 import org.taskhub.users.UserRepository;
 
 import java.util.List;
-import java.util.Optional;
 
 @RequiredArgsConstructor
 @Service
@@ -33,7 +32,7 @@ public class TaskService {
 
         if (dto.projectId() != null)
         {
-            createdTask.setProject(findProjectOrThrow(dto.projectId()));
+            createdTask.setProject(findProjectByIdOrThrow(dto.projectId()));
         }
 
         if (dto.responsibleUserId() != null)
@@ -90,7 +89,7 @@ public class TaskService {
 
     public Task addTaskToProject(Long taskId, Long projectId)
     {
-        Project project = findProjectOrThrow(projectId);
+        Project project = findProjectByIdOrThrow(projectId);
 
         Task task = findTaskByIdOrThrow(taskId);
 
@@ -106,7 +105,7 @@ public class TaskService {
         }).orElseThrow(() -> new ResourceNotFoundException("Task nicht gefunden mit der ID: " + taskId));
     }
 
-    private Project findProjectOrThrow(Long projectId)
+    private Project findProjectByIdOrThrow(Long projectId)
     {
         return projectRepository.findById(projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Projekt nicht gefunden mit der ID: " + projectId));

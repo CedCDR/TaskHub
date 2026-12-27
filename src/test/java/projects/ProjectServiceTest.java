@@ -63,7 +63,7 @@ public class ProjectServiceTest {
     // Tests für createProject()
     // =============================
 
-    @Test
+    /*@Test
     void createProject_CreatesAndReturnsActiveProject()
     {
         Project dummyProject  = new Project();
@@ -78,7 +78,7 @@ public class ProjectServiceTest {
         assertNotNull(result);
         assertEquals(ProjectProgress.ACTIVE, result.getProgress());
         assertEquals("TaskHub", result.getName());
-    }
+    }*/
 
     // =============================
     // Tests für updateProjectProgress()

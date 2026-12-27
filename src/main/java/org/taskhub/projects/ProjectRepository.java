@@ -2,6 +2,9 @@ package org.taskhub.projects;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface ProjectRepository extends JpaRepository<Project, Long> {
+import java.util.Optional;
 
+public interface ProjectRepository extends JpaRepository<Project, Long> {
+    boolean existsByProjectNumber(Long projectNumber);
+    Optional<Project> findByProjectNumber(Long projectNumber);
 }
