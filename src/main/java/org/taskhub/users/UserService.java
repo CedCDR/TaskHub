@@ -22,7 +22,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
     public User getUserById(Long id){
-        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException( "User nicht gefunden mit der ID: " + id));
+        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User nicht gefunden mit der ID: " + id));
     }
 
     public List<User> getAllUsers() {

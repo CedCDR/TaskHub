@@ -22,6 +22,16 @@ public class TaskService {
 
     public List<Task> getAllTasks() {return taskRepository.findAll();}
 
+    public List<Task> getTasksByProjectId(Long projectId)
+    {
+        if (!projectRepository.existsById(projectId))
+        {
+            throw new ResourceNotFoundException("Projekt exisitert nicht mit der ID: " + projectId);
+        }
+
+        return taskRepository.findByProjectId(projectId);
+    }
+
     public Task createTask(TaskCreateDto dto)
     {
         Task createdTask = new Task();

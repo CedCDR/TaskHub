@@ -29,12 +29,20 @@ public class TaskController {
     }
 
     @GetMapping()
-    public ResponseEntity<List<TaskSummaryDto>> getAllTasks() {
-        List<Task> tasks = taskService.getAllTasks();
+    public ResponseEntity<List<TaskSummaryDto>> getAllTasks(@RequestParam(required = false) Long projectId) {
 
-        List<TaskSummaryDto> response = tasks.stream()
+        if (projectId == null)
+        {
+            List<Task> tasks = taskService.getAllTasks();
+
+            List<TaskSummaryDto> response = tasks.stream()
+                    .map(TaskSummaryDto::fromEntity).toList();
+
+            return ResponseEntity.ok(response);
+        }
+        List<Task> projectTasks = taskService.getTasksByProjectId(projectId);
+        List<TaskSummaryDto> response = projectTasks.stream()
                 .map(TaskSummaryDto::fromEntity).toList();
-
         return ResponseEntity.ok(response);
     }
 

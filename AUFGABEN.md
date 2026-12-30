@@ -1,6 +1,6 @@
 # TaskHub – Aufgabenliste
 
-Stand: 22.12.2026 (nach Tag 10)
+Stand: 30.12.2026 (A01–A11 erledigt, Phase 4 bis 6 neu)
 
 Diese Liste ist für dich zum selbst Programmieren. Jede Aufgabe beschreibt **was** gebaut werden soll,
 nicht **wie**. Zu jeder Aufgabe gibt es fertige Tests, die du bestehen musst.
@@ -32,8 +32,8 @@ Regeln:
   Code nur als letzte Option.
 - Die Reihenfolge ist wichtig: spätere Tests nutzen z. B. die Exceptions aus A03.
 
-Aktueller Stand: 51 Tests, **2 rot** (`UserServiceTest.removeRoleFromUser_*`). Außerdem startet die App
-nicht (siehe A01).
+Aktueller Stand: A01 bis A11 sind erledigt. Weiter geht es mit A12 (Tests aufräumen) und dann
+Phase 5 (Anmeldung und Berechtigungen).
 
 ---
 
@@ -357,19 +357,325 @@ Rollen anlegen, die man dann per `PUT /api/v1/users/{id}/roles/{roleId}` zuweist
 
 ---
 
-## Phase 4 – Danach (noch ohne Tests)
+## Phase 4 – Tests aufräumen
 
-Sag Bescheid, wenn du hier ankommst. Dann schreibe ich die Tests für die Aufgabe, die du dir aussuchst.
+### A12 – Tests nach Klassen ordnen
 
-- **Login / Security:** Aktuell ist alles `permitAll()`. Optionen: HTTP Basic mit User aus der DB
-  (`UserDetailsService`), danach JWT. Rollen (`ADMIN`, …) für Zugriffsregeln nutzen.
-- **Berechtigung beim Task-Anlegen** (nach Login): Wer einen Task mit `projectId` anlegt, muss Mitglied
-  des Projekts sein, sonst **403**. Den Nutzer liefert `@AuthenticationPrincipal`, nicht das DTO.
-  Optional zusätzlich: Ein `responsibleUserId` muss ebenfalls Mitglied des Projekts sein.
+Ziel: Die Ordner in `src/test/java` spiegeln `src/main/java`. Zu jeder Klasse gibt es **eine**
+Testklasse im gleichen Paket, z. B. `org.taskhub.tasks.TaskController` →
+`src/test/java/org/taskhub/tasks/TaskControllerTest.java`.
+
+| Heute | Ziel |
+|---|---|
+| `org/taskhub/ApplicationContextTest` | bleibt |
+| `org/taskhub/exception/GlobalExceptionHandlerTest` | bleibt |
+| `org/taskhub/exception/ServiceExceptionsTest` | auflösen: Tests auf `users/UserServiceTest`, `tasks/TaskServiceTest`, `projects/ProjectServiceTest` verteilen. Was es dort schon gibt, nicht doppelt übernehmen. |
+| `org/taskhub/UserControllerTest` | `org/taskhub/users/UserControllerTest` |
+| `users/UserServiceTest` (Paket `users`) | `org/taskhub/users/UserServiceTest` |
+| `org/taskhub/RoleControllerTest`, `RoleServiceTest` | `org/taskhub/roles/` |
+| `org/taskhub/ProjectControllerTest` | `org/taskhub/projects/ProjectControllerTest` |
+| `org/taskhub/ProjectServiceExtendedTest` + `projects/ProjectServiceTest` | zusammen in `org/taskhub/projects/ProjectServiceTest` |
+| `org/taskhub/ProjectDtoTest` | `org/taskhub/projects/dto/ProjectDtoTest` |
+| `org/taskhub/TaskControllerTest` + `TaskControllerAssignmentTest` + `TaskControllerFilterTest` | zusammen in `org/taskhub/tasks/TaskControllerTest` |
+| `tasks/TaskServiceTest` + `tasks/TaskServiceCreateTest` + `org/taskhub/TasksByProjectTest` | zusammen in `org/taskhub/tasks/TaskServiceTest` |
+| `org/taskhub/TaskRepositoryTest` | `org/taskhub/tasks/TaskRepositoryTest` |
+
+**So gehst du vor:**
+1. Vorher `./gradlew test` laufen lassen und die Anzahl der Tests notieren.
+2. Klassen verschieben. In IntelliJ: Rechtsklick → Refactor → Move. Dann passt IntelliJ das `package`
+   an, statt dass du es von Hand änderst.
+3. Beim Zusammenführen doppelte Hilfsmethoden wie `task(...)` oder `user(...)` nur einmal behalten.
+   Dasselbe gilt für Tests, die genau dasselbe prüfen (z. B. `assignLeadToProject` gibt es zweimal).
+4. Große Testklassen gliedern mit `@Nested`: eine innere Klasse pro Methode oder Thema, z. B.
+   `@Nested class CreateTask { ... }`. In IntelliJ wird das als aufklappbarer Baum angezeigt.
+5. Danach wieder `./gradlew test`: gleich viele Tests minus die bewusst entfernten Duplikate, alles grün.
+
+**Stichworte:** `@Nested`, Refactor → Move, Konvention „Testklasse im gleichen Paket“
+
+**Warum gleiches Paket?** Tests im gleichen Paket dürfen auch auf package-private Methoden zugreifen.
+Außerdem findet `@WebMvcTest` die `@SpringBootApplication` nur, wenn der Test unterhalb von
+`org.taskhub` liegt.
+
+---
+
+## Phase 5 – Anmeldung, Berechtigungen und offene Anforderungen
+
+Diese Phase setzt die Anforderungen aus der Fallstudie um, die noch fehlen: Anmelden und Abmelden,
+Rollen, „nur berechtigte Projekte sehen“, Fortschritt anhand erledigter Aufgaben und Mandantenfähigkeit.
+
+**Warum JWT?** Das Skript zeigt HTTP Basic nur als einfachen Einstieg und beschreibt Tokens im
+`Authorization: Bearer …`-Header als üblichen Weg für APIs mit einem React-Frontend. Mit Basic gibt es
+kein echtes Abmelden, und das Passwort ginge bei jedem Request mit. Ein JWT ist signiert und
+zustandslos, deshalb kann es jeder Server ohne gemeinsame Sitzung prüfen.
+
+**Tests dieser Phase** liegen in `aufgaben-tests/phase4/org/taskhub/...`, sortiert nach der
+Ordnerstruktur aus A12.
+- Gibt es die Testklasse bei dir noch nicht (z. B. `AuthIntegrationTest`): komplett kopieren.
+- Gibt es sie schon (z. B. `ProjectControllerTest`): Die Datei enthält nur die neuen Tests, gruppiert
+  als `@Nested class A15_...`. Übernimm diese inneren Klassen (und fehlende `@Mock`s oder Hilfsmethoden)
+  in deine Testklasse.
+
+**Was mit deinen alten Tests passiert:**
+- Ab A14 verlangt jeder Endpunkt einen Login. Alle alten `@WebMvcTest`-Klassen bekommen dann
+  **401**. Lösung: `@WithMockUser(roles = "ADMIN")` an die Testklasse schreiben, auch an
+  `GlobalExceptionHandlerTest`. Als Admin darf man ab A15 alles, die alten Tests bleiben also gültig.
+- Ab A16 ruft `GET /api/v1/projects` andere Service-Methoden auf. Die drei alten GET-Tests im
+  `ProjectControllerTest` ersetzt du durch `A16_Sichtbarkeit`. Der alte `createTask`-Test im
+  `TaskControllerTest` mockt dann `createTask(any(TaskCreateDto.class), any())`.
+
+---
+
+### A13 – Start-Daten und `UserDetailsService`
+
+Ohne Nutzer in der Datenbank kann sich niemand anmelden. Und weil ab A15 nur Admins Nutzer anlegen
+dürfen, muss beim Start ein Admin entstehen.
+
+**1. `src/main/resources/application.properties`** anlegen (gibt es noch nicht):
+
+```properties
+taskhub.jwt.secret=${TASKHUB_JWT_SECRET:dev-secret-nur-fuer-lokal-mindestens-32-zeichen-lang}
+taskhub.jwt.expiration-minutes=60
+taskhub.admin.email=admin@taskhub.local
+taskhub.admin.password=${TASKHUB_ADMIN_PASSWORD:admin123}
+```
+
+`${NAME:standard}` heißt: Nimm die Umgebungsvariable `NAME`, und falls es sie nicht gibt, den Standardwert.
+Dein Repository ist öffentlich, also stehen hier nur Werte für die lokale Entwicklung. Echte Geheimnisse
+kommen über Umgebungsvariablen.
+
+**2. `RoleRepository.findByName(String name)`** → `Optional<Role>`
+
+**3. `org.taskhub.config.DataInitializer`** (`@Component`, implementiert `CommandLineRunner`). Läuft
+einmal beim Start:
+- Legt die Rollen `ADMIN`, `PROJECT_LEAD`, `EMPLOYEE` an, falls es sie noch nicht gibt.
+- Legt einen Admin mit E-Mail und Passwort aus den Properties an (Passwort mit dem `PasswordEncoder`
+  hashen, Rolle `ADMIN`), falls es noch keinen Nutzer mit dieser E-Mail gibt.
+- Jeder Start muss funktionieren, auch der zweite. Nichts darf doppelt angelegt werden.
+
+**4. `org.taskhub.security.TaskHubUserDetailsService`** (`@Service`, implementiert
+`UserDetailsService`). `loadUserByUsername(String email)`:
+- Nutzer per E-Mail laden. Gibt es ihn nicht → `UsernameNotFoundException`. Spring Security erwartet
+  genau diese Exception, nicht deine `ResourceNotFoundException`.
+- Zurück kommt ein Spring-`UserDetails` mit E-Mail, Passwort-Hash und den Rollennamen. Das Präfix
+  `ROLE_` hängt der Builder von Spring selbst an, wenn du `.roles(...)` benutzt.
+
+Achtung, Namenskonflikt: Spring hat auch eine Klasse `User`
+(`org.springframework.security.core.userdetails.User`). Eine von beiden musst du voll qualifiziert
+schreiben.
+
+**Tests:**
+- `aufgaben-tests/phase4/org/taskhub/security/TaskHubUserDetailsServiceTest.java`
+- Die Start-Daten prüft `AuthIntegrationTest` in der inneren Klasse `A13_StartDaten`. Die Datei
+  kompiliert erst mit der Abhängigkeit aus A14, kopiere sie deshalb dort.
+
+**Stichworte:** `CommandLineRunner`, `@Value("${...}")`, `UserDetailsService`, `User.withUsername(...)`
+
+---
+
+### A14 – Login mit JWT
+
+**Abhängigkeit** in `build.gradle` (so heißt der Starter in Spring Boot 4):
+
+```gradle
+implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
+```
+
+Spring prüft eingehende JWTs damit selbst. Einen eigenen Filter und die Bibliothek `jjwt` brauchst du
+nicht, auch wenn viele Tutorials das so machen.
+
+**`SecurityConfig` umbauen:**
+- Zwei Beans `JwtEncoder` und `JwtDecoder` mit **demselben** geheimen Schlüssel aus
+  `taskhub.jwt.secret`, Algorithmus HS256.
+  Stichworte: `SecretKeySpec(bytes, "HmacSHA256")`, `NimbusJwtEncoder(new ImmutableSecret<>(key))`,
+  `NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256)`
+- Filterkette: CSRF aus, Sessions `STATELESS`, `POST /api/v1/auth/login` für alle erlaubt, alles andere
+  nur mit Login, `oauth2ResourceServer(... jwt ...)`.
+- Rollen aus dem Token: Spring soll die Liste im Claim `roles` lesen und `ROLE_` davorsetzen.
+  Stichworte: `JwtGrantedAuthoritiesConverter` (`setAuthoritiesClaimName`, `setAuthorityPrefix`),
+  `JwtAuthenticationConverter`.
+
+**`org.taskhub.security.AuthConfig`**: eine **eigene** Konfigurationsklasse mit einer Bean
+`AuthenticationManager`, aufgebaut aus deinem `UserDetailsService` und dem `PasswordEncoder`
+(`DaoAuthenticationProvider` + `ProviderManager`). Warum nicht in `SecurityConfig`? Deine
+`@WebMvcTest`s importieren `SecurityConfig`, laden aber keine Services. Läge der
+`AuthenticationManager` dort, würde er einen `UserDetailsService` verlangen, den es im Test nicht gibt.
+
+**`org.taskhub.security.TokenService`** (`@Service`): `String createToken(Authentication auth)` baut ein
+JWT mit
+- `iss` = `"taskhub"`, `sub` = E-Mail (`auth.getName()`)
+- `roles` = Liste der Rollen **ohne** `ROLE_`, z. B. `["ADMIN"]`
+- `iat` = jetzt, `exp` = jetzt + `taskhub.jwt.expiration-minutes`
+
+Im Header muss HS256 stehen (`JwsHeader.with(MacAlgorithm.HS256)`). Ohne diese Angabe versucht der
+Encoder RS256, und das scheitert.
+
+**`org.taskhub.security.AuthController`**, `POST /api/v1/auth/login`:
+
+| | |
+|---|---|
+| Request | `LoginRequestDto(String email, String password)`, beide `@NotBlank` |
+| Ablauf | `authenticationManager.authenticate(...)` mit E-Mail und Passwort, dann Token erzeugen |
+| 200 | `LoginResponseDto(String token, String tokenType, long expiresIn)`: `tokenType` = `"Bearer"`, `expiresIn` in Sekunden |
+| 401 | falsche E-Mail oder falsches Passwort |
+| 400 | ungültiger Body |
+
+DTOs in `org.taskhub.security.dto`.
+
+**Falle:** Bei falschem Passwort wirft der `AuthenticationManager` eine `BadCredentialsException`. Das
+ist eine `RuntimeException`, also landet sie in deinem 500er-Handler. Ergänze im
+`GlobalExceptionHandler` einen Handler für `AuthenticationException` → **401**. Im Body steht nur „E-Mail
+oder Passwort falsch“, ohne zu verraten, welches von beiden.
+
+**Abmelden** braucht keinen Endpunkt: Das Frontend löscht das Token. Das Token bleibt aber gültig, bis
+es abläuft. Darum ist die Laufzeit kurz. Diese Einschränkung gehört in deine Dokumentation.
+
+**Ausprobieren:**
+```bash
+curl -s -X POST localhost:8080/api/v1/auth/login -H 'Content-Type: application/json' -d '{"email":"admin@taskhub.local","password":"admin123"}'
+```
+```bash
+curl -s localhost:8080/api/v1/projects -H "Authorization: Bearer <token>"
+```
+Das Token kannst du auf jwt.io dekodieren und den Inhalt ansehen. Ein Grund mehr, nie Geheimnisse
+hineinzuschreiben.
+
+**Tests:**
+- `aufgaben-tests/phase4/org/taskhub/security/AuthIntegrationTest.java`: startet die ganze App
+  (`@SpringBootTest`) und benutzt sie wie ein Client
+- `aufgaben-tests/phase4/org/taskhub/users/UserControllerTest.java`, Klasse `A14_OhneLogin`
+- Danach die alten Controller-Tests mit `@WithMockUser(roles = "ADMIN")` versehen (siehe oben)
+
+**Stichworte:** Bearer Token, JWT-Claims, `SessionCreationPolicy.STATELESS`, 401 vs. 403
+
+---
+
+### A15 – Rollen prüfen mit `@PreAuthorize`
+
+`@EnableMethodSecurity` an die `SecurityConfig`, dann die Regeln direkt an die Controller-Methoden
+schreiben, wie im Skript (Lernzyklus 2.4).
+
+| Wer | Darf zusätzlich |
+|---|---|
+| alle Angemeldeten | alle `GET`s, alles an Tasks |
+| `ADMIN` oder `PROJECT_LEAD` | Projekte anlegen, löschen, Status ändern (= archivieren), Leitung und Mitglieder setzen/entfernen |
+| nur `ADMIN` | Nutzer anlegen und löschen, Rollen vergeben/entziehen, Rollen anlegen |
+
+Stichworte: `@PreAuthorize("hasRole('ADMIN')")`, `hasAnyRole('ADMIN', 'PROJECT_LEAD')`
+
+**Archivieren:** Das deckt dein vorhandenes `PATCH /projects/{id}/progress` mit `COMPLETED` bzw.
+`INACTIVE` ab. `isActive` wird dabei schon richtig gesetzt.
+
+**Falle:** Ohne Recht wirft Spring eine `AccessDeniedException`, auch das ist eine
+`RuntimeException` und würde zu 500. Ergänze im `GlobalExceptionHandler` einen Handler für
+`org.springframework.security.access.AccessDeniedException` → **403**.
+
+**Tests:**
+- `aufgaben-tests/phase4/org/taskhub/users/UserControllerTest.java`, Klassen `A15_*`
+- `aufgaben-tests/phase4/org/taskhub/roles/RoleControllerTest.java`
+- `aufgaben-tests/phase4/org/taskhub/projects/ProjectControllerTest.java`, Klassen `A15_*`
+
+---
+
+### A16 – Nur berechtigte Projekte sehen, Tasks nur als Mitglied anlegen
+
+Anforderung: „Als Benutzer:in möchte ich nur die Projekte sehen, für die ich berechtigt bin.“ Ein Admin
+sieht alles, alle anderen nur Projekte, in denen sie Mitglied sind.
+
+**Hilfsmethoden an den Entities:**
+- `User.hasRole(String roleName)`
+- `Project.hasMember(Long userId)`: über die **ID** vergleichen. `User` hat kein `equals()`, also hilft
+  `assignedUsers.contains(user)` nicht zuverlässig.
+
+**Repository:** `ProjectRepository.findByAssignedUsersId(Long userId)`. Spring Data kann auch durch
+Collections hindurch ableiten.
+
+**`ProjectService`:**
+
+| Methode | Verhalten |
+|---|---|
+| `List<Project> getVisibleProjects(String email)` | Nutzer per E-Mail laden (fehlt → 404). Admin → alle Projekte. Sonst nur seine. |
+| `Project getVisibleProject(Long projectId, String email)` | Projekt laden (fehlt → 404). Weder Admin noch Mitglied → `AccessDeniedException` (→ 403). |
+
+**`ProjectController`:** `GET /projects` und `GET /projects/{id}` bekommen einen Parameter
+`Authentication authentication`. `authentication.getName()` ist die E-Mail: Im JWT steht sie als `sub`,
+und in Tests setzt `@WithMockUser(username = ...)` sie.
+
+**Tasks anlegen** (offener Punkt aus A04): `TaskService.createTask(TaskCreateDto dto, String creatorEmail)`
+- Hat das DTO eine `projectId`: Der anlegende Nutzer muss Admin oder Mitglied sein, sonst
+  `AccessDeniedException`. Nutzer oder Projekt fehlt → 404.
+- Ohne `projectId` gibt es nichts zu prüfen.
+- Danach ruft die Methode einfach dein vorhandenes `createTask(dto)` auf. Deine A04-Tests bleiben so
+  unverändert.
+- `TaskController.createTask` gibt `authentication.getName()` mit.
+
+**Tests:**
+- `aufgaben-tests/phase4/org/taskhub/users/UserTest.java` und `projects/ProjectTest.java` (reine
+  Java-Tests ohne Spring)
+- `projects/ProjectRepositoryTest.java`, Klasse `A16_ProjekteEinesNutzers`
+- `projects/ProjectServiceTest.java`, Klasse `A16_Sichtbarkeit`
+- `projects/ProjectControllerTest.java`, Klasse `A16_Sichtbarkeit`
+- `tasks/TaskServiceTest.java` und `tasks/TaskControllerTest.java`
+
+---
+
+### A17 – Projektfortschritt aus erledigten Tasks
+
+Anforderung: „Als Projektleiter möchte ich den Fortschritt eines Projekts anhand erledigter Aufgaben
+sehen können.“
+
+- `TaskRepository`: `long countByProjectId(Long projectId)` und
+  `long countByProjectIdAndProgress(Long projectId, TaskProgress progress)`
+- `org.taskhub.projects.dto.ProjectStatisticsDto(long totalTasks, long doneTasks, int percentDone)`
+- `ProjectService.getProjectStatistics(Long projectId)`: Projekt fehlt → 404, dann wird **nichts**
+  gezählt (Muster aus A10: `existsById`). `percentDone` wird abgerundet (2 von 3 → 66). Ohne Tasks ist
+  es 0, also keine Division durch 0.
+- Der `ProjectService` bekommt dafür das `TaskRepository` dazu.
+- `GET /api/v1/projects/{id}/statistics` → 200 mit dem DTO
+
+**Tests:**
+- `aufgaben-tests/phase4/org/taskhub/tasks/TaskRepositoryTest.java`, Klasse `A17_Zaehlen`
+- `projects/ProjectServiceTest.java`, Klasse `A17_Statistik`
+- `projects/ProjectControllerTest.java`, Klasse `A17_Statistik`
+
+**Für das Frontend:** Daraus lässt sich ein Fortschrittsbalken bauen. Der Status `DONE` entspricht
+„erledigt“ aus der Aufgabenstellung, `IN_PROGRESS` entspricht „in Bearbeitung“.
+
+---
+
+### A18 – Mandantenfähigkeit vorbereiten
+
+Anforderung: Die Anwendung soll „mandantenfähig vorbereitet“ sein. Ein Mandant (englisch *tenant*) ist
+z. B. ein Kunde, dessen Daten von denen anderer Kunden getrennt sind. „Vorbereitet“ heißt: Das
+Datenmodell kann es, die volle Trennung kommt später.
+
+- Neue Entity `org.taskhub.tenants.Tenant`: `id`, `name` (nicht leer, eindeutig). Dazu ein
+  `TenantRepository`.
+- `User` und `Project` bekommen je ein Feld `tenant` (`@ManyToOne`, darf vorerst `null` sein).
+- `ProjectRepository.findByTenantId(Long tenantId)`
+
+**Test:** `aufgaben-tests/phase4/org/taskhub/projects/ProjectRepositoryTest.java`, Klasse `A18_Mandanten`
+
+**Nächste Schritte (ohne Tests, gut für die Dokumentation):** Die Mandanten-ID als Claim ins JWT,
+`getVisibleProjects` zusätzlich nach Mandant filtern, `createProject` setzt den Mandanten des Erstellers.
+
+---
+
+## Phase 6 – Danach (ohne Tests)
+
+Sag Bescheid, wenn du für eine davon Tests willst.
+
+- **`responsibleUserId` prüfen:** Beim Anlegen und Zuweisen muss der Verantwortliche Mitglied des
+  Projekts sein.
+- **Tasks nur aus eigenen Projekten:** `GET /api/v1/tasks` liefert noch alle Tasks, auch aus fremden
+  Projekten.
+- **`projectNumber` eindeutig in der DB:** `@Column(unique = true)` als Sicherheitsnetz gegen zwei
+  gleichzeitige Requests (Race Condition). Bei `email` gibt es das schon.
 - **`Date` → `LocalDate`** für `dueDate`: `java.util.Date` ist veraltet und macht im JSON Ärger.
 - **Kommentare an Tasks** (steht im UML): Entität `Comment`, Endpunkte unter `/api/v1/tasks/{id}/comments`.
 - **Tasks eines Users:** `GET /api/v1/users/{id}/tasks`.
-- **`@Transactional`** an schreibenden Service-Methoden: Was bringt es und wann braucht man es?
-- **`application.properties`:** H2-Konsole einschalten, Datenbank als Datei statt nur im Speicher.
-- **Aufräumen:** Alte Tests aus den Paketen `tasks`, `projects`, `users` nach `org.taskhub.*`
-  verschieben (wie die neuen), ungenutzte Imports entfernen.
+- **`@Transactional`** an Service-Methoden: Was bringt es und wann braucht man es? Ein Beispiel hast du
+  schon gesehen: `user.getRoles()` außerhalb einer Transaktion wirft eine `LazyInitializationException`.
+  In Requests verhindert das „Open Session in View“, das Spring Boot standardmäßig einschaltet. Lies nach,
+  warum viele es abschalten.
+- **H2-Konsole und Datei-Datenbank:** `spring.h2.console.enabled=true`, Datenbank als Datei statt nur im
+  Speicher. Mit Security musst du `/h2-console/**` freigeben und `frameOptions` auf `sameOrigin` setzen.

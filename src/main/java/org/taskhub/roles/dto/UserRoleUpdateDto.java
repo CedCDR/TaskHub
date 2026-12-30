@@ -1,4 +1,4 @@
-package org.taskhub.roles;
+package org.taskhub.roles.dto;
 
 import jakarta.validation.constraints.NotNull;
 import java.util.Set;

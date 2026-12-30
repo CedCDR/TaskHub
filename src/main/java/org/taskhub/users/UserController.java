@@ -3,17 +3,12 @@ package org.taskhub.users;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.taskhub.roles.Role;
-import org.taskhub.roles.UserRoleUpdateDto;
 import org.taskhub.users.dto.UserCreateDto;
 import org.taskhub.users.dto.UserDetailDto;
 import org.taskhub.users.dto.UserSummaryDto;
 
 import java.net.URI;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/users")
