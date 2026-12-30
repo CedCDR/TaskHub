@@ -1,4 +1,4 @@
-package org.taskhub;
+package org.taskhub.roles;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,9 +9,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.taskhub.config.SecurityConfig;
 import org.taskhub.exception.ConflictException;
-import org.taskhub.roles.Role;
-import org.taskhub.roles.RoleController;
-import org.taskhub.roles.RoleService;
 import org.taskhub.roles.dto.RoleCreateDto;
 
 import java.util.List;

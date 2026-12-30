@@ -32,8 +32,8 @@ Regeln:
   Code nur als letzte Option.
 - Die Reihenfolge ist wichtig: spätere Tests nutzen z. B. die Exceptions aus A03.
 
-Aktueller Stand: A01 bis A11 sind erledigt. Weiter geht es mit A12 (Tests aufräumen) und dann
-Phase 5 (Anmeldung und Berechtigungen).
+Aktueller Stand: A01 bis A12 sind erledigt (147 Tests, alle grün). Weiter geht es mit Phase 5
+(Anmeldung und Berechtigungen), beginnend mit A13.
 
 ---
 

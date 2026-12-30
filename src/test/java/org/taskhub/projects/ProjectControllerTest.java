@@ -1,4 +1,4 @@
-package org.taskhub;
+package org.taskhub.projects;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,10 +10,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.taskhub.config.SecurityConfig;
 import org.taskhub.exception.ConflictException;
 import org.taskhub.exception.ResourceNotFoundException;
-import org.taskhub.projects.Project;
-import org.taskhub.projects.ProjectController;
-import org.taskhub.projects.ProjectProgress;
-import org.taskhub.projects.ProjectService;
 import org.taskhub.projects.dto.ProjectCreateDto;
 import org.taskhub.users.User;
 

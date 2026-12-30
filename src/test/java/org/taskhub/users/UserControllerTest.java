@@ -1,4 +1,4 @@
-package org.taskhub;
+package org.taskhub.users;
 
 
 import org.junit.jupiter.api.Test;
@@ -14,9 +14,6 @@ import org.taskhub.config.SecurityConfig;
 import org.taskhub.exception.ConflictException;
 import org.taskhub.exception.ResourceNotFoundException;
 import org.taskhub.roles.Role;
-import org.taskhub.users.User;
-import org.taskhub.users.UserController;
-import org.taskhub.users.UserService;
 import org.taskhub.users.dto.UserCreateDto;
 import tools.jackson.databind.ObjectMapper;
 

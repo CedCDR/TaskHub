@@ -1,10 +1,8 @@
-package org.taskhub;
+package org.taskhub.projects.dto;
 
 import org.junit.jupiter.api.Test;
 import org.taskhub.projects.Project;
 import org.taskhub.projects.ProjectProgress;
-import org.taskhub.projects.dto.ProjectDetailDto;
-import org.taskhub.projects.dto.ProjectSummaryDto;
 import org.taskhub.users.User;
 
 import static org.junit.jupiter.api.Assertions.*;

@@ -1,5 +1,7 @@
-package users;
+package org.taskhub.users;
 
+import java.util.Optional;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -7,14 +9,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.taskhub.exception.ConflictException;
+import org.taskhub.exception.ResourceNotFoundException;
 import org.taskhub.roles.Role;
 import org.taskhub.roles.RoleRepository;
-import org.taskhub.users.User;
 import org.taskhub.users.dto.UserCreateDto;
-import org.taskhub.users.UserRepository;
-import org.taskhub.users.UserService;
-
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -285,5 +284,40 @@ public class UserServiceTest {
         userService.removeRoleFromUser(1L, 99L);
 
         assertEquals(1, dummyUser.getRoles().size());
+    }
+
+    /**
+     * Aufgabe A03 (vorher in ServiceExceptionsTest)
+     *
+     * Prüft, dass die spezifischen Exceptions geworfen werden statt einer allgemeinen RuntimeException.
+     */
+    @Nested
+    class Exceptions {
+
+        @Test
+        void getUserById_ThrowsResourceNotFound() {
+            when(userRepository.findById(99L)).thenReturn(Optional.empty());
+            assertThrows(ResourceNotFoundException.class, () -> userService.getUserById(99L));
+        }
+
+        @Test
+        void deleteUser_ThrowsResourceNotFound() {
+            when(userRepository.existsById(99L)).thenReturn(false);
+            assertThrows(ResourceNotFoundException.class, () -> userService.deleteUser(99L));
+        }
+
+        @Test
+        void assignRoleToUser_ThrowsResourceNotFound_WhenUserMissing() {
+            when(userRepository.findById(99L)).thenReturn(Optional.empty());
+            assertThrows(ResourceNotFoundException.class, () -> userService.assignRoleToUser(99L, 1L));
+        }
+
+        @Test
+        void createUser_ThrowsConflict_WhenEmailExists() {
+            UserCreateDto dto = new UserCreateDto("Cedric", "Abissa", "test@example.com", "Test1234");
+            when(userRepository.existsByEmail("test@example.com")).thenReturn(true);
+
+            assertThrows(ConflictException.class, () -> userService.createUser(dto));
+        }
     }
 }

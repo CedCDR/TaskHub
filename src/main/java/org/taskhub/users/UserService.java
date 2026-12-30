@@ -3,6 +3,7 @@ package org.taskhub.users;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.taskhub.exception.ConflictException;
 import org.taskhub.exception.ResourceNotFoundException;
 import org.taskhub.roles.Role;
@@ -54,6 +55,7 @@ public class UserService {
         userRepository.deleteById(id);
     }
 
+    @Transactional
     public User assignRoleToUser(Long userId, Long roleId)
     {
         User user = userRepository.findById(userId)
@@ -66,6 +68,7 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    @Transactional
     public User removeRoleFromUser(Long userId, Long roleId)
     {
         return userRepository.findById(userId).map(user  -> {
