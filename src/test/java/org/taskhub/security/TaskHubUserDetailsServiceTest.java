@@ -1,4 +1,4 @@
-package org.taskhub.users;
+package org.taskhub.security;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -9,7 +9,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.taskhub.roles.Role;
-import org.taskhub.security.TaskHubUserDetailsService;
 import org.taskhub.users.User;
 import org.taskhub.users.UserRepository;
 
